@@ -226,7 +226,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Akkord-Leiste über dem Notenblatt */
     .chord-bar {
       max-width: 1040px;
       margin: 10px auto 0;
@@ -260,11 +259,7 @@
       color: #fde68a;
     }
 
-    .chord-quick {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
-    }
+    .chord-quick { display: flex; flex-wrap: wrap; gap: 4px; }
 
     .chord-chip {
       padding: 4px 8px;
@@ -275,10 +270,7 @@
       color: var(--muted);
     }
 
-    .chord-chip:hover {
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.45);
-    }
+    .chord-chip:hover { color: #fde68a; border-color: rgba(245, 158, 11, 0.45); }
 
     .toast {
       position: fixed;
@@ -334,17 +326,9 @@
       color: var(--paper-ink);
     }
 
-    .sheet-subtitle {
-      font-size: 0.78rem;
-      color: var(--paper-muted);
-    }
+    .sheet-subtitle { font-size: 0.78rem; color: var(--paper-muted); }
 
-    svg#staff-svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
+    svg#staff-svg { width: 100%; height: auto; display: block; }
     .note-hit { cursor: pointer; }
 
     .toolbar {
@@ -360,7 +344,7 @@
       padding: 10px 10px max(12px, env(safe-area-inset-bottom));
     }
 
-    .toolbar-inner { max-width: 920px; margin: 0 auto; }
+    .toolbar-inner { max-width: 960px; margin: 0 auto; }
     .toolbar-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
 
     .tool-btn {
@@ -379,12 +363,27 @@
     .tool-btn.active { background: var(--amber); color: #09090b; border-color: var(--amber); }
     .tool-btn.acc-active { background: var(--sky); color: #06131f; border-color: var(--sky); }
 
+    /* Scrollbare Klaviatur für großes Spektrum (C3–C6 bzw. C2–E3) */
+    .piano-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+
     .piano {
       display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      gap: 5px;
-      max-width: 640px;
+      gap: 4px;
       margin: 0 auto;
+    }
+
+    .piano.voice-treble {
+      grid-template-columns: repeat(22, minmax(34px, 1fr));
+      min-width: 760px;
+    }
+
+    .piano.voice-bass {
+      grid-template-columns: repeat(10, minmax(46px, 1fr));
+      max-width: 640px;
     }
 
     .key {
@@ -392,9 +391,9 @@
       border: 1px solid #d4d4d8;
       border-bottom: 4px solid #71717a;
       border-radius: 9px;
-      padding: 14px 2px 9px;
+      padding: 13px 2px 8px;
       font-weight: 700;
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       text-align: center;
       color: #18181b;
       touch-action: manipulation;
@@ -438,12 +437,12 @@
 
   <div class="meta-bar">
     <div class="voice-switcher" role="group" aria-label="Aktive Stimme zum Eingeben">
-      <button type="button" class="voice-pill active" data-voice="treble">𝄞 Zeile 1 · Violin</button>
-      <button type="button" class="voice-pill" data-voice="bass">𝄢 Zeile 2 · Bass</button>
+      <button type="button" class="voice-pill active" data-voice="treble">𝄞 Zeile 1 · Violin (C3–C6)</button>
+      <button type="button" class="voice-pill" data-voice="bass">𝄢 Zeile 2 · Bass (C2–E3)</button>
     </div>
 
     <div class="status-chips">
-      <span class="chip" id="selected-note-chip">Markiert: Note #1</span>
+      <span class="chip" id="selected-note-chip">Markiert: Violin #1</span>
       <span class="chip" id="treble-status">𝄞 Takt 1 (0/4)</span>
       <span class="chip" id="bass-status">𝄢 Takt 1 (0/4)</span>
     </div>
@@ -476,7 +475,7 @@
         <h1 class="sheet-title" id="display-title">Mein Lied</h1>
         <div class="sheet-subtitle" id="display-meta">Klavier-System · Tipp auf eine Note für den Akkord</div>
       </div>
-      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340"></svg>
+      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380"></svg>
     </div>
   </div>
 
@@ -495,41 +494,51 @@
         <button class="tool-btn" data-acc="#">♯ Kreuz</button>
         <button class="tool-btn" data-acc="b">♭ Be</button>
       </div>
-      <div class="piano voice-treble" id="piano-keys"></div>
+      <div class="piano-scroll">
+        <div class="piano voice-treble" id="piano-keys"></div>
+      </div>
     </div>
   </div>
 
   <script>
+    // Diatonische Skala ab C0 (C0=0, D0=1, E0=2, F0=3, G0=4, A0=5, B0=6)
+    const NOTE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+    const SEMITONE_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
+
+    function buildRange(startOctave, startIdx, endOctave, endIdx) {
+      const list = [];
+      for (let oct = startOctave; oct <= endOctave; oct++) {
+        const from = oct === startOctave ? startIdx : 0;
+        const to = oct === endOctave ? endIdx : 6;
+        for (let i = from; i <= to; i++) {
+          const letter = NOTE_LETTERS[i];
+          const diatonic = oct * 7 + i;
+          const midi = (oct + 1) * 12 + SEMITONE_OFFSETS[i];
+          list.push({
+            note: `${letter}${oct}`,
+            label: `${letter === 'B' ? 'H' : letter}${oct}`,
+            midi,
+            diatonic
+          });
+        }
+      }
+      return list;
+    }
+
     const VOICES = {
       treble: {
         symbol: '𝄞',
         label: 'Violinschlüssel',
-        refDiatonic: 2,
-        keys: [
-          { note: 'C4', label: 'C4', midi: 60, diatonic: 0, ledger: 'below' },
-          { note: 'D4', label: 'D4', midi: 62, diatonic: 1 },
-          { note: 'E4', label: 'E4', midi: 64, diatonic: 2 },
-          { note: 'F4', label: 'F4', midi: 65, diatonic: 3 },
-          { note: 'G4', label: 'G4', midi: 67, diatonic: 4 },
-          { note: 'A4', label: 'A4', midi: 69, diatonic: 5 },
-          { note: 'B4', label: 'H4', midi: 71, diatonic: 6 },
-          { note: 'C5', label: 'C5', midi: 72, diatonic: 7 }
-        ]
+        // E4 (4*7 + 2 = 30) liegt auf unterster Linie (yTop + 40)
+        refDiatonic: 4 * 7 + 2,
+        keys: buildRange(3, 0, 6, 0) // C3 bis C6 (22 Tasten)
       },
       bass: {
         symbol: '𝄢',
         label: 'Bassschlüssel',
-        refDiatonic: 1,
-        keys: [
-          { note: 'E2', label: 'E2', midi: 40, diatonic: -1, ledger: 'below' },
-          { note: 'F2', label: 'F2', midi: 41, diatonic: 0 },
-          { note: 'G2', label: 'G2', midi: 43, diatonic: 1 },
-          { note: 'A2', label: 'A2', midi: 45, diatonic: 2 },
-          { note: 'B2', label: 'H2', midi: 47, diatonic: 3 },
-          { note: 'C3', label: 'C3', midi: 48, diatonic: 4 },
-          { note: 'D3', label: 'D3', midi: 50, diatonic: 5 },
-          { note: 'E3', label: 'E3', midi: 52, diatonic: 6, ledger: 'above' }
-        ]
+        // G2 (2*7 + 4 = 18) liegt auf unterster Linie (yTop + 40)
+        refDiatonic: 2 * 7 + 4,
+        keys: buildRange(2, 0, 3, 2) // C2 bis E3
       }
     };
 
@@ -670,6 +679,28 @@
       return el;
     }
 
+    function drawLedgerLines(cx, cy, yTop, stepOffset) {
+      // stepOffset = diatonic - refDiatonic (0 = unterste Linie, 8 = oberste Linie)
+      if (stepOffset <= -2) {
+        for (let s = -2; s >= stepOffset; s -= 2) {
+          const ly = yTop + 40 - s * 5;
+          svg.appendChild(svgEl('line', {
+            x1: cx - 10, y1: ly, x2: cx + 10, y2: ly,
+            stroke: '#27272a', 'stroke-width': 1.2
+          }));
+        }
+      }
+      if (stepOffset >= 10) {
+        for (let s = 10; s <= stepOffset; s += 2) {
+          const ly = yTop + 40 - s * 5;
+          svg.appendChild(svgEl('line', {
+            x1: cx - 10, y1: ly, x2: cx + 10, y2: ly,
+            stroke: '#27272a', 'stroke-width': 1.2
+          }));
+        }
+      }
+    }
+
     function renderStaffRow(voice, yTop, measures, measuresPerRow, width, leftMargin, rightMargin, showTimeSig) {
       const cfg = VOICES[voice];
       const usableW = width - leftMargin - rightMargin;
@@ -727,11 +758,10 @@
             const cx = xStart + stepX * ni + stepX / 2;
             const isSelected = voice === 'treble' && gIdx === selectedIndex.treble;
 
-            // Akkordsymbol über der Violinstimme (und über eventuellen Hilfslinien)
             if (voice === 'treble' && n.chord) {
               const chordEl = svgEl('text', {
                 x: cx - 6,
-                y: yTop - 16,
+                y: yTop - 44,
                 'font-size': 15,
                 'font-weight': 700,
                 'font-family': 'Inter, sans-serif',
@@ -760,20 +790,10 @@
               svg.appendChild(rt);
             } else {
               const meta = getKeyMeta(voice, n.note);
-              const cy = yTop + 40 - (meta.diatonic - cfg.refDiatonic) * 5;
+              const stepOffset = meta.diatonic - cfg.refDiatonic;
+              const cy = yTop + 40 - stepOffset * 5;
 
-              if (meta.ledger === 'below' || cy >= yTop + 48) {
-                svg.appendChild(svgEl('line', {
-                  x1: cx - 10, y1: yTop + 50, x2: cx + 10, y2: yTop + 50,
-                  stroke: '#27272a', 'stroke-width': 1.2
-                }));
-              }
-              if (meta.ledger === 'above' || cy <= yTop - 8) {
-                svg.appendChild(svgEl('line', {
-                  x1: cx - 10, y1: yTop - 10, x2: cx + 10, y2: yTop - 10,
-                  stroke: '#27272a', 'stroke-width': 1.2
-                }));
-              }
+              drawLedgerLines(cx, cy, yTop, stepOffset);
 
               if (n.acc) {
                 const accText = svgEl('text', {
@@ -819,7 +839,7 @@
 
             if (voice === 'treble') {
               const hit = svgEl('rect', {
-                x: cx - 18, y: yTop - 30, width: 36, height: 82,
+                x: cx - 18, y: yTop - 56, width: 36, height: 128,
                 fill: 'transparent', class: 'note-hit'
               });
               hit.addEventListener('click', () => {
@@ -839,7 +859,7 @@
       const title = document.getElementById('song-title').value || 'Mein Lied';
       document.getElementById('display-title').textContent = title;
       document.getElementById('display-meta').textContent =
-        `Klavier-System · ${beatsPerMeasure}/4 Takt · Aktiv: ${VOICES[activeVoice].label}`;
+        `Klavier-System · Violin C3–C6 · Bass C2–E3 · Aktiv: ${VOICES[activeVoice].label}`;
 
       const trebleMeasures = splitMeasuresWithIndices('treble');
       const bassMeasures = splitMeasuresWithIndices('bass');
@@ -853,19 +873,19 @@
       const width = 900;
       const leftMargin = 58;
       const rightMargin = 20;
-      const groupHeight = 192;
-      const height = Math.max(240, groups * groupHeight + 28);
+      const groupHeight = 228;
+      const height = Math.max(265, groups * groupHeight + 32);
 
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.innerHTML = '';
 
       for (let g = 0; g < groups; g++) {
         const start = g * measuresPerRow;
-        const yTreble = 48 + g * groupHeight;
-        const yBass = yTreble + 84;
+        const yTreble = 78 + g * groupHeight;
+        const yBass = yTreble + 92;
 
         svg.appendChild(svgEl('path', {
-          d: `M ${leftMargin - 46} ${yTreble} C ${leftMargin - 54} ${yTreble + 20}, ${leftMargin - 48} ${yBass + 10}, ${leftMargin - 55} ${yBass + 20} C ${leftMargin - 48} ${yBass + 30}, ${leftMargin - 54} ${yBass + 40}, ${leftMargin - 46} ${yBass + 40}`,
+          d: `M ${leftMargin - 46} ${yTreble} C ${leftMargin - 54} ${yTreble + 22}, ${leftMargin - 48} ${yBass + 12}, ${leftMargin - 55} ${yBass + 22} C ${leftMargin - 48} ${yBass + 32}, ${leftMargin - 54} ${yBass + 42}, ${leftMargin - 46} ${yBass + 42}`,
           fill: 'none', stroke: '#27272a', 'stroke-width': 2
         }));
 
@@ -926,7 +946,7 @@
         pdf.setFont('helvetica', 'normal');
         pdf.setFontSize(10);
         pdf.setTextColor(100);
-        pdf.text(`Klavier-System mit Akkorden  •  ${beatsPerMeasure}/4 Takt`, 105, 32, { align: 'center' });
+        pdf.text(`Klavier-System (Violin C3–C6, Bass C2–E3)  •  ${beatsPerMeasure}/4 Takt`, 105, 32, { align: 'center' });
 
         const clone = svg.cloneNode(true);
         const [ , , svgW, svgH ] = svg.getAttribute('viewBox').split(' ').map(Number);
