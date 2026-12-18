@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Noten-Studio</title>
+  <!-- jsPDF für echten PDF-Download ohne window.print()-Zwang -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --paper: #ffffff;
+      --ink: #1a1d21;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 240px;
+    }
+
+    header {
+      background: var(--paper);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .title-group input {
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 8px;
+      width: 100%;
+      max-width: 260px;
+      color: var(--ink);
+      background: #f8fafc;
+    }
+
+    .title-group input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    select, button {
+      font: inherit;
+      font-size: 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary:active { background: var(--accent-dark); }
+
+    button.pdf-btn {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+      font-weight: 600;
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .status-bar {
+      max-width: 960px;
+      margin: 12px auto 0;
+      padding: 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    }
+
+    .toast.show { opacity: 1; }
+    .toast.error { background: var(--danger); }
+    .toast.ok { background: var(--success); }
+
+    /* Notenblatt */
+    .paper-wrap {
+      max-width: 960px;
+      margin: 12px auto;
+      padding: 0 12px;
+    }
+
+    #sheet-container {
+      background: var(--paper);
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.08);
+      padding: 24px 16px;
+      overflow-x: auto;
+    }
+
+    .sheet-title {
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin: 0 0 14px 0;
+      color: #111827;
+    }
+
+    svg#staff-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* Fixierte Touch-Toolbar unten */
+    .toolbar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--paper);
+      border-top: 1px solid var(--border);
+      padding: 10px 10px max(12px, env(safe-area-inset-bottom));
+      z-index: 30;
+      box-shadow: 0 -4px 16px rgba(15,23,42,0.06);
+    }
+
+    .toolbar-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .tool-btn {
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      min-width: 44px;
+      font-weight: 600;
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .piano {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .key {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-bottom: 3px solid #94a3b8;
+      border-radius: 6px;
+      padding: 14px 2px 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .key:active {
+      background: #dbeafe;
+      transform: translateY(1px);
+    }
+
+    /* Druck-CSS als Fallback */
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .toolbar, .status-bar, .toast { display: none !important; }
+      .paper-wrap { margin: 0; padding: 0; max-width: 100%; }
+      #sheet-container { box-shadow: none; border-radius: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <input type="text" id="song-title" value="Mein Lied" aria-label="Liedtitel" />
+      <select id="time-sig" aria-label="Taktart">
+        <option value="4/4" selected>4/4 Takt</option>
+        <option value="3/4">3/4 Takt</option>
+        <option value="2/4">2/4 Takt</option>
+      </select>
+    </div>
+    <div class="header-actions">
+      <button id="play-btn" class="primary">▶ Abspielen</button>
+      <button id="pdf-btn" class="pdf-btn">📄 PDF speichern</button>
+      <button id="undo-btn">↩ Zurück</button>
+      <button id="clear-btn" class="danger">🗑 Leeren</button>
+    </div>
+  </header>
+
+  <div class="status-bar">
+    <span id="measure-status">Takt 1: 0 / 4 Schläge</span>
+    <span id="total-notes">0 Noten</span>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="paper-wrap">
+    <div id="sheet-container">
+      <h1 class="sheet-title" id="display-title">Mein Lied</h1>
+      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 220"></svg>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="toolbar-row" id="duration-row">
+      <button class="tool-btn" data-dur="4">𝅝 1/1</button>
+      <button class="tool-btn" data-dur="2">𝅗𝅥 1/2</button>
+      <button class="tool-btn active" data-dur="1">♩ 1/4</button>
+      <button class="tool-btn" data-dur="0.5">♪ 1/8</button>
+      <button class="tool-btn" id="dot-btn">· Punktiert</button>
+      <button class="tool-btn" id="rest-btn">𝄽 Pause</button>
+    </div>
+    <div class="toolbar-row" id="acc-row">
+      <button class="tool-btn active" data-acc="">♮ Kein</button>
+      <button class="tool-btn" data-acc="#">♯ Kreuz</button>
+      <button class="tool-btn" data-acc="b">♭ Be</button>
+    </div>
+    <div class="piano">
+      <button class="key" data-note="C4">C4</button>
+      <button class="key" data-note="D4">D4</button>
+      <button class="key" data-note="E4">E4</button>
+      <button class="key" data-note="F4">F4</button>
+      <button class="key" data-note="G4">G4</button>
+      <button class="key" data-note="A4">A4</button>
+      <button class="key" data-note="B4">H4</button>
+      <button class="key" data-note="C5">C5</button>
+    </div>
+  </div>
+
+  <script>
+    const NOTE_STEPS = {
+      'C4': 0, 'D4': 1, 'E4': 2, 'F4': 3,
+      'G4': 4, 'A4': 5, 'B4': 6, 'C5': 7
+    };
+
+    const NOTE_FREQS = {
+      'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23,
+      'G4': 392.00, 'A4': 440.00, 'B4': 493.88, 'C5': 523.25
+    };
+
+    let notes = [
+      { note: 'C4', dur: 1, acc: '', rest: false },
+      { note: 'E4', dur: 1, acc: '', rest: false },
+      { note: 'G4', dur: 1, acc: '', rest: false },
+      { note: 'C5', dur: 1, acc: '', rest: false }
+    ];
+
+    let selectedDur = 1;
+    let isDotted = false;
+    let selectedAcc = '';
+    let beatsPerMeasure = 4;
+
+    const svg = document.getElementById('staff-svg');
+    const toastEl = document.getElementById('toast');
+    const statusEl = document.getElementById('measure-status');
+    const totalEl = document.getElementById('total-notes');
+
+    function showToast(msg, type = '') {
+      toastEl.textContent = msg;
+      toastEl.className = 'toast show ' + type;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function getCurrentMeasureFill() {
+      let sum = 0;
+      for (const n of notes) {
+        if (sum + n.dur > beatsPerMeasure + 0.001) {
+          sum = n.dur;
+        } else {
+          sum += n.dur;
+          if (Math.abs(sum - beatsPerMeasure) < 0.001) sum = 0;
+        }
+      }
+      return sum;
+    }
+
+    function addEvent(noteName, isRest = false) {
+      const dur = isDotted ? selectedDur * 1.5 : selectedDur;
+      const fill = getCurrentMeasureFill();
+
+      if (fill + dur > beatsPerMeasure + 0.001) {
+        showToast(`Passt nicht in den Takt! Noch ${(beatsPerMeasure - fill).toFixed(2).replace('.00','')} Schläge frei.`, 'error');
+        return;
+      }
+
+      notes.push({
+        note: noteName,
+        dur: dur,
+        acc: isRest ? '' : selectedAcc,
+        rest: isRest
+      });
+      render();
+      if (!isRest) playTone(noteName, selectedAcc, 0.25);
+    }
+
+    function splitIntoMeasures() {
+      const measures = [];
+      let current = [];
+      let sum = 0;
+      for (const n of notes) {
+        if (sum + n.dur > beatsPerMeasure + 0.001 && current.length > 0) {
+          measures.push(current);
+          current = [];
+          sum = 0;
+        }
+        current.push(n);
+        sum += n.dur;
+        if (Math.abs(sum - beatsPerMeasure) < 0.001) {
+          measures.push(current);
+          current = [];
+          sum = 0;
+        }
+      }
+      if (current.length > 0) measures.push(current);
+      if (measures.length === 0) measures.push([]);
+      return measures;
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function render() {
+      document.getElementById('display-title').textContent = document.getElementById('song-title').value || 'Mein Lied';
+      const measures = splitIntoMeasures();
+      const fill = getCurrentMeasureFill();
+      statusEl.textContent = `Takt ${measures.length}: ${fill} / ${beatsPerMeasure} Schläge`;
+      totalEl.textContent = `${notes.length} ${notes.length === 1 ? 'Note' : 'Noten'}`;
+
+      const width = 800;
+      const measuresPerRow = window.innerWidth < 600 ? 2 : 4;
+      const rows = Math.ceil(measures.length / measuresPerRow);
+      const rowHeight = 130;
+      const height = Math.max(180, rows * rowHeight + 40);
+
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.innerHTML = '';
+
+      const leftMargin = 55;
+      const rightMargin = 20;
+      const usableW = width - leftMargin - rightMargin;
+      const measureW = usableW / measuresPerRow;
+
+      for (let r = 0; r < rows; r++) {
+        const yTop = 50 + r * rowHeight;
+
+        // 5 Notenlinien
+        for (let l = 0; l < 5; l++) {
+          const y = yTop + l * 10;
+          svg.appendChild(svgEl('line', {
+            x1: leftMargin - 40, y1: y, x2: width - rightMargin, y2: y,
+            stroke: '#1f2937', 'stroke-width': 1.2
+          }));
+        }
+
+        // Violinschlüssel
+        const clef = svgEl('text', {
+          x: leftMargin - 34, y: yTop + 34,
+          'font-size': 46, 'font-family': 'serif', fill: '#111827'
+        });
+        clef.textContent = '𝄞';
+        svg.appendChild(clef);
+
+        // Taktart nur in Zeile 1
+        if (r === 0) {
+          const tsTop = svgEl('text', {
+            x: leftMargin - 4, y: yTop + 18,
+            'font-size': 19, 'font-weight': 'bold', 'font-family': 'serif', fill: '#111827'
+          });
+          tsTop.textContent = beatsPerMeasure;
+          svg.appendChild(tsTop);
+
+          const tsBot = svgEl('text', {
+            x: leftMargin - 4, y: yTop + 37,
+            'font-size': 19, 'font-weight': 'bold', 'font-family': 'serif', fill: '#111827'
+          });
+          tsBot.textContent = '4';
+          svg.appendChild(tsBot);
+        }
+
+        // Takte der Zeile
+        for (let m = 0; m < measuresPerRow; m++) {
+          const idx = r * measuresPerRow + m;
+          const xStart = leftMargin + m * measureW + (r === 0 && m === 0 ? 18 : 0);
+          const mW = (r === 0 && m === 0) ? measureW - 18 : measureW;
+          const xEnd = leftMargin + (m + 1) * measureW;
+
+          // Taktstrich rechts
+          if (idx < measures.length) {
+            svg.appendChild(svgEl('line', {
+              x1: xEnd, y1: yTop, x2: xEnd, y2: yTop + 40,
+              stroke: '#1f2937', 'stroke-width': idx === measures.length - 1 ? 2.5 : 1.2
+            }));
+
+            const mNotes = measures[idx];
+            const stepX = mW / Math.max(mNotes.length, 1);
+
+            mNotes.forEach((n, ni) => {
+              const cx = xStart + stepX * ni + stepX / 2;
+
+              if (n.rest) {
+                const rt = svgEl('text', {
+                  x: cx - 6, y: yTop + 28,
+                  'font-size': 22, fill: '#111827'
+                });
+                rt.textContent = '𝄽';
+                svg.appendChild(rt);
+                return;
+              }
+
+              const step = NOTE_STEPS[n.note] ?? 0;
+              // E4 (step 2) liegt auf unterster Linie (yTop + 40)
+              const cy = yTop + 40 - (step - 2) * 5;
+
+              // Hilfslinie für C4
+              if (n.note === 'C4') {
+                svg.appendChild(svgEl('line', {
+                  x1: cx - 10, y1: cy, x2: cx + 10, y2: cy,
+                  stroke: '#1f2937', 'stroke-width': 1.2
+                }));
+              }
+
+              // Vorzeichen
+              if (n.acc) {
+                const accText = svgEl('text', {
+                  x: cx - 16, y: cy + 5,
+                  'font-size': 16, fill: '#111827'
+                });
+                accText.textContent = n.acc === '#' ? '♯' : '♭';
+                svg.appendChild(accText);
+              }
+
+              // Notenkopf
+              const isOpen = n.dur >= 2;
+              svg.appendChild(svgEl('ellipse', {
+                cx: cx, cy: cy, rx: 6, ry: 4.5,
+                transform: `rotate(-15 ${cx} ${cy})`,
+                fill: isOpen ? '#ffffff' : '#111827',
+                stroke: '#111827', 'stroke-width': 1.5
+              }));
+
+              // Punktierung
+              if (n.dur === 1.5 || n.dur === 3 || n.dur === 0.75) {
+                svg.appendChild(svgEl('circle', {
+                  cx: cx + 10, cy: cy - 1, r: 2, fill: '#111827'
+                }));
+              }
+
+              // Hals (außer Ganze Note)
+              if (n.dur < 4) {
+                svg.appendChild(svgEl('line', {
+                  x1: cx + 5.5, y1: cy, x2: cx + 5.5, y2: cy - 30,
+                  stroke: '#111827', 'stroke-width': 1.4
+                }));
+              }
+
+              // Fähnchen für Achtel
+              if (n.dur <= 0.75) {
+                const flag = svgEl('path', {
+                  d: `M ${cx + 5.5} ${cy - 30} Q ${cx + 15} ${cy - 22} ${cx + 11} ${cy - 14}`,
+                  fill: 'none', stroke: '#111827', 'stroke-width': 1.8
+                });
+                svg.appendChild(flag);
+              }
+            });
+          }
+        }
+      }
+    }
+
+    function playTone(noteName, acc, durationSec) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!window._actx) window._actx = new AudioCtx();
+        const ctx = window._actx;
+        let freq = NOTE_FREQS[noteName] || 440;
+        if (acc === '#') freq *= Math.pow(2, 1/12);
+        if (acc === 'b') freq *= Math.pow(2, -1/12);
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationSec);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durationSec);
+      } catch (e) {}
+    }
+
+    // Echter PDF-Export über SVG -> Canvas -> jsPDF
+    async function exportPDF() {
+      const title = (document.getElementById('song-title').value || 'Mein Lied').trim();
+      const safeName = title.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '_') + '.pdf';
+
+      try {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          // Fallback auf window.print() falls jsPDF offline nicht geladen wurde
+          window.print();
+          return;
+        }
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+        // Titel zentriert
+        pdf.setFont('times', 'bold');
+        pdf.setFontSize(22);
+        pdf.text(title, 105, 25, { align: 'center' });
+
+        pdf.setFont('helvetica', 'normal');
+        pdf.setFontSize(10);
+        pdf.setTextColor(100);
+        pdf.text(`Taktart: ${beatsPerMeasure}/4  •  Noten: ${notes.length}`, 105, 33, { align: 'center' });
+
+        // SVG in hochauflösendes Bild rendern
+        const clone = svg.cloneNode(true);
+        const vb = svg.getAttribute('viewBox').split(' ').map(Number);
+        const svgW = vb[2], svgH = vb[3];
+        clone.setAttribute('width', svgW * 2);
+        clone.setAttribute('height', svgH * 2);
+
+        const serializer = new XMLSerializer();
+        const svgStr = serializer.serializeToString(clone);
+        const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = svgW * 2;
+          canvas.height = svgH * 2;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+          URL.revokeObjectURL(url);
+
+          const imgData = canvas.toDataURL('image/png');
+          const pdfWidth = 180;
+          const pdfHeight = (svgH / svgW) * pdfWidth;
+          pdf.addImage(imgData, 'PNG', 15, 42, pdfWidth, pdfHeight);
+          pdf.save(safeName);
+          showToast('PDF wurde erstellt und heruntergeladen!', 'ok');
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          window.print();
+        };
+        img.src = url;
+      } catch (err) {
+        console.error(err);
+        window.print();
+      }
+    }
+
+    // Event-Listener
+    document.querySelectorAll('#duration-row [data-dur]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#duration-row [data-dur]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedDur = parseFloat(btn.dataset.dur);
+      });
+    });
+
+    document.getElementById('dot-btn').addEventListener('click', e => {
+      isDotted = !isDotted;
+      e.target.classList.toggle('active', isDotted);
+    });
+
+    document.getElementById('rest-btn').addEventListener('click', () => addEvent('R', true));
+
+    document.querySelectorAll('#acc-row [data-acc]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#acc-row [data-acc]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedAcc = btn.dataset.acc;
+      });
+    });
+
+    document.querySelectorAll('.piano .key').forEach(k => {
+      k.addEventListener('click', () => addEvent(k.dataset.note, false));
+    });
+
+    document.getElementById('undo-btn').addEventListener('click', () => {
+      notes.pop();
+      render();
+    });
+
+    document.getElementById('clear-btn').addEventListener('click', () => {
+      notes = [];
+      render();
+      showToast('Blatt geleert.');
+    });
+
+    document.getElementById('song-title').addEventListener('input', render);
+
+    document.getElementById('time-sig').addEventListener('change', e => {
+      beatsPerMeasure = parseInt(e.target.value.split('/')[0], 10);
+      render();
+      showToast(`Taktart auf ${beatsPerMeasure}/4 geändert.`);
+    });
+
+    document.getElementById('play-btn').addEventListener('click', () => {
+      let delay = 0;
+      const bpmMs = 500;
+      notes.forEach(n => {
+        setTimeout(() => {
+          if (!n.rest) playTone(n.note, n.acc, (n.dur * bpmMs) / 1000 * 0.9);
+        }, delay);
+        delay += n.dur * bpmMs;
+      });
+    });
+
+    document.getElementById('pdf-btn').addEventListener('click', exportPDF);
+    window.addEventListener('resize', render);
+
+    render();
+  </script>
+</body>
+</html>
