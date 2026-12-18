@@ -363,7 +363,6 @@
     .tool-btn.active { background: var(--amber); color: #09090b; border-color: var(--amber); }
     .tool-btn.acc-active { background: var(--sky); color: #06131f; border-color: var(--sky); }
 
-    /* Scrollbare Klaviatur für großes Spektrum (C3–C6 bzw. C2–E3) */
     .piano-scroll {
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
@@ -377,8 +376,8 @@
     }
 
     .piano.voice-treble {
-      grid-template-columns: repeat(22, minmax(34px, 1fr));
-      min-width: 760px;
+      grid-template-columns: repeat(29, minmax(32px, 1fr));
+      min-width: 980px;
     }
 
     .piano.voice-bass {
@@ -393,7 +392,7 @@
       border-radius: 9px;
       padding: 13px 2px 8px;
       font-weight: 700;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       text-align: center;
       color: #18181b;
       touch-action: manipulation;
@@ -437,7 +436,7 @@
 
   <div class="meta-bar">
     <div class="voice-switcher" role="group" aria-label="Aktive Stimme zum Eingeben">
-      <button type="button" class="voice-pill active" data-voice="treble">𝄞 Zeile 1 · Violin (C3–C6)</button>
+      <button type="button" class="voice-pill active" data-voice="treble">𝄞 Zeile 1 · Violin (C3–C7)</button>
       <button type="button" class="voice-pill" data-voice="bass">𝄢 Zeile 2 · Bass (C2–E3)</button>
     </div>
 
@@ -475,7 +474,7 @@
         <h1 class="sheet-title" id="display-title">Mein Lied</h1>
         <div class="sheet-subtitle" id="display-meta">Klavier-System · Tipp auf eine Note für den Akkord</div>
       </div>
-      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380"></svg>
+      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420"></svg>
     </div>
   </div>
 
@@ -501,7 +500,6 @@
   </div>
 
   <script>
-    // Diatonische Skala ab C0 (C0=0, D0=1, E0=2, F0=3, G0=4, A0=5, B0=6)
     const NOTE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
     const SEMITONE_OFFSETS = [0, 2, 4, 5, 7, 9, 11];
 
@@ -529,15 +527,13 @@
       treble: {
         symbol: '𝄞',
         label: 'Violinschlüssel',
-        // E4 (4*7 + 2 = 30) liegt auf unterster Linie (yTop + 40)
-        refDiatonic: 4 * 7 + 2,
-        keys: buildRange(3, 0, 6, 0) // C3 bis C6 (22 Tasten)
+        refDiatonic: 4 * 7 + 2, // E4
+        keys: buildRange(3, 0, 7, 0) // C3 bis C7 (29 Tasten)
       },
       bass: {
         symbol: '𝄢',
         label: 'Bassschlüssel',
-        // G2 (2*7 + 4 = 18) liegt auf unterster Linie (yTop + 40)
-        refDiatonic: 2 * 7 + 4,
+        refDiatonic: 2 * 7 + 4, // G2
         keys: buildRange(2, 0, 3, 2) // C2 bis E3
       }
     };
@@ -679,8 +675,7 @@
       return el;
     }
 
-    function drawLedgerLines(cx, cy, yTop, stepOffset) {
-      // stepOffset = diatonic - refDiatonic (0 = unterste Linie, 8 = oberste Linie)
+    function drawLedgerLines(cx, yTop, stepOffset) {
       if (stepOffset <= -2) {
         for (let s = -2; s >= stepOffset; s -= 2) {
           const ly = yTop + 40 - s * 5;
@@ -761,7 +756,7 @@
             if (voice === 'treble' && n.chord) {
               const chordEl = svgEl('text', {
                 x: cx - 6,
-                y: yTop - 44,
+                y: yTop - 74,
                 'font-size': 15,
                 'font-weight': 700,
                 'font-family': 'Inter, sans-serif',
@@ -793,7 +788,7 @@
               const stepOffset = meta.diatonic - cfg.refDiatonic;
               const cy = yTop + 40 - stepOffset * 5;
 
-              drawLedgerLines(cx, cy, yTop, stepOffset);
+              drawLedgerLines(cx, yTop, stepOffset);
 
               if (n.acc) {
                 const accText = svgEl('text', {
@@ -839,7 +834,7 @@
 
             if (voice === 'treble') {
               const hit = svgEl('rect', {
-                x: cx - 18, y: yTop - 56, width: 36, height: 128,
+                x: cx - 18, y: yTop - 88, width: 36, height: 162,
                 fill: 'transparent', class: 'note-hit'
               });
               hit.addEventListener('click', () => {
@@ -859,7 +854,7 @@
       const title = document.getElementById('song-title').value || 'Mein Lied';
       document.getElementById('display-title').textContent = title;
       document.getElementById('display-meta').textContent =
-        `Klavier-System · Violin C3–C6 · Bass C2–E3 · Aktiv: ${VOICES[activeVoice].label}`;
+        `Klavier-System · Violin C3–C7 · Bass C2–E3 · Aktiv: ${VOICES[activeVoice].label}`;
 
       const trebleMeasures = splitMeasuresWithIndices('treble');
       const bassMeasures = splitMeasuresWithIndices('bass');
@@ -873,15 +868,15 @@
       const width = 900;
       const leftMargin = 58;
       const rightMargin = 20;
-      const groupHeight = 228;
-      const height = Math.max(265, groups * groupHeight + 32);
+      const groupHeight = 258;
+      const height = Math.max(295, groups * groupHeight + 36);
 
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.innerHTML = '';
 
       for (let g = 0; g < groups; g++) {
         const start = g * measuresPerRow;
-        const yTreble = 78 + g * groupHeight;
+        const yTreble = 108 + g * groupHeight;
         const yBass = yTreble + 92;
 
         svg.appendChild(svgEl('path', {
@@ -946,7 +941,7 @@
         pdf.setFont('helvetica', 'normal');
         pdf.setFontSize(10);
         pdf.setTextColor(100);
-        pdf.text(`Klavier-System (Violin C3–C6, Bass C2–E3)  •  ${beatsPerMeasure}/4 Takt`, 105, 32, { align: 'center' });
+        pdf.text(`Klavier-System (Violin C3–C7, Bass C2–E3)  •  ${beatsPerMeasure}/4 Takt`, 105, 32, { align: 'center' });
 
         const clone = svg.cloneNode(true);
         const [ , , svgW, svgH ] = svg.getAttribute('viewBox').split(' ').map(Number);
