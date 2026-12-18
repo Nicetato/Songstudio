@@ -23,7 +23,6 @@
       --bg-0: #09090b;
       --bg-1: #111216;
       --bg-2: #181a20;
-      --surface: rgba(24, 24, 27, 0.88);
       --surface-elevated: #20232b;
       --border: rgba(255, 255, 255, 0.1);
       --border-strong: rgba(255, 255, 255, 0.18);
@@ -34,10 +33,8 @@
       --sky: #38bdf8;
       --sky-soft: rgba(56, 189, 248, 0.16);
       --danger: #fb7185;
-      --ok: #34d399;
       --paper: #fcfbf7;
       --paper-ink: #18181b;
-      --paper-line: #27272a;
       --paper-muted: #71717a;
     }
 
@@ -55,10 +52,9 @@
         var(--bg-0);
       color: var(--text);
       min-height: 100vh;
-      padding-bottom: 265px;
+      padding-bottom: 270px;
     }
 
-    /* Header */
     header {
       position: sticky;
       top: 0;
@@ -114,16 +110,15 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 6px 10px;
-      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-    .title-input:focus {
+    .title-input:focus, .chord-input:focus {
       outline: none;
       border-color: var(--amber);
       box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
     }
 
-    select, button {
+    select, button, input.chord-input {
       font-family: inherit;
       font-size: 0.85rem;
       border-radius: 10px;
@@ -131,7 +126,6 @@
       background: var(--bg-2);
       color: var(--text);
       padding: 7px 11px;
-      cursor: pointer;
       transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
     }
 
@@ -140,9 +134,8 @@
       background: var(--surface-elevated);
     }
 
-    button:active {
-      transform: scale(0.97);
-    }
+    button { cursor: pointer; }
+    button:active { transform: scale(0.97); }
 
     .header-actions {
       display: flex;
@@ -172,7 +165,6 @@
       border-color: rgba(251, 113, 133, 0.28);
     }
 
-    /* Status & Ziel-Stimme */
     .meta-bar {
       max-width: 1040px;
       margin: 12px auto 0;
@@ -234,7 +226,60 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Toast */
+    /* Akkord-Leiste über dem Notenblatt */
+    .chord-bar {
+      max-width: 1040px;
+      margin: 10px auto 0;
+      padding: 0 12px;
+    }
+
+    .chord-bar-inner {
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chord-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      flex: 1 1 280px;
+    }
+
+    .chord-input {
+      width: 120px;
+      padding: 6px 10px;
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    .chord-quick {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .chord-chip {
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 8px;
+      background: var(--bg-2);
+      color: var(--muted);
+    }
+
+    .chord-chip:hover {
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
     .toast {
       position: fixed;
       top: 74px;
@@ -251,27 +296,12 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.error { background: #3b0d18; border-color: rgba(251, 113, 133, 0.5); color: #fecdd3; }
+    .toast.ok { background: #062e22; border-color: rgba(52, 211, 153, 0.5); color: #a7f3d0; }
 
-    .toast.error {
-      background: #3b0d18;
-      border-color: rgba(251, 113, 133, 0.5);
-      color: #fecdd3;
-    }
-
-    .toast.ok {
-      background: #062e22;
-      border-color: rgba(52, 211, 153, 0.5);
-      color: #a7f3d0;
-    }
-
-    /* Notenblatt (Warmes Papier im dunklen Studio) */
     .paper-wrap {
       max-width: 1040px;
       margin: 10px auto 16px;
@@ -283,7 +313,7 @@
       color: var(--paper-ink);
       border-radius: 18px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
       padding: 24px 18px 20px;
       overflow-x: auto;
     }
@@ -302,7 +332,6 @@
       font-weight: 700;
       margin: 0;
       color: var(--paper-ink);
-      letter-spacing: -0.01em;
     }
 
     .sheet-subtitle {
@@ -316,7 +345,8 @@
       display: block;
     }
 
-    /* Fixierte Touch-Toolbar unten */
+    .note-hit { cursor: pointer; }
+
     .toolbar {
       position: fixed;
       bottom: 0;
@@ -328,21 +358,10 @@
       background: rgba(15, 16, 20, 0.92);
       border-top: 1px solid var(--border);
       padding: 10px 10px max(12px, env(safe-area-inset-bottom));
-      box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.55);
     }
 
-    .toolbar-inner {
-      max-width: 920px;
-      margin: 0 auto;
-    }
-
-    .toolbar-row {
-      display: flex;
-      gap: 6px;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
-    }
+    .toolbar-inner { max-width: 920px; margin: 0 auto; }
+    .toolbar-row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
 
     .tool-btn {
       padding: 6px 11px;
@@ -357,17 +376,8 @@
       -webkit-user-select: none;
     }
 
-    .tool-btn.active {
-      background: var(--amber);
-      color: #09090b;
-      border-color: var(--amber);
-    }
-
-    .tool-btn.acc-active {
-      background: var(--sky);
-      color: #06131f;
-      border-color: var(--sky);
-    }
+    .tool-btn.active { background: var(--amber); color: #09090b; border-color: var(--amber); }
+    .tool-btn.acc-active { background: var(--sky); color: #06131f; border-color: var(--sky); }
 
     .piano {
       display: grid;
@@ -392,26 +402,12 @@
       -webkit-user-select: none;
     }
 
-    .piano.voice-bass .key {
-      border-bottom-color: #0284c7;
-    }
-
-    .piano.voice-treble .key {
-      border-bottom-color: #d97706;
-    }
-
-    .key:active {
-      transform: translateY(2px);
-      background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
-    }
-
-    .piano.voice-bass .key:active {
-      background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
-    }
+    .piano.voice-bass .key { border-bottom-color: #0284c7; }
+    .piano.voice-treble .key { border-bottom-color: #d97706; }
 
     @media print {
       body { background: #fff; padding: 0; }
-      header, .toolbar, .meta-bar, .toast { display: none !important; }
+      header, .toolbar, .meta-bar, .chord-bar, .toast { display: none !important; }
       .paper-wrap { margin: 0; padding: 0; max-width: 100%; }
       #sheet-container { box-shadow: none; border: none; border-radius: 0; padding: 0; }
     }
@@ -447,8 +443,28 @@
     </div>
 
     <div class="status-chips">
-      <span class="chip" id="treble-status">Violin: Takt 1 (0/4)</span>
-      <span class="chip" id="bass-status">Bass: Takt 1 (0/4)</span>
+      <span class="chip" id="selected-note-chip">Markiert: Note #1</span>
+      <span class="chip" id="treble-status">𝄞 Takt 1 (0/4)</span>
+      <span class="chip" id="bass-status">𝄢 Takt 1 (0/4)</span>
+    </div>
+  </div>
+
+  <div class="chord-bar">
+    <div class="chord-bar-inner">
+      <div class="chord-controls">
+        <input type="text" id="chord-input" class="chord-input" placeholder="Akkord (z.B. Am7)" aria-label="Akkordsymbol" />
+        <button type="button" id="set-chord-btn" class="primary">Über Note setzen</button>
+        <button type="button" id="clear-chord-btn">✕ Löschen</button>
+      </div>
+      <div class="chord-quick" id="chord-quick">
+        <button type="button" class="chord-chip" data-chord="C">C</button>
+        <button type="button" class="chord-chip" data-chord="Dm">Dm</button>
+        <button type="button" class="chord-chip" data-chord="Em">Em</button>
+        <button type="button" class="chord-chip" data-chord="F">F</button>
+        <button type="button" class="chord-chip" data-chord="G">G</button>
+        <button type="button" class="chord-chip" data-chord="Am">Am</button>
+        <button type="button" class="chord-chip" data-chord="G7">G7</button>
+      </div>
     </div>
   </div>
 
@@ -458,9 +474,9 @@
     <div id="sheet-container">
       <div class="sheet-header">
         <h1 class="sheet-title" id="display-title">Mein Lied</h1>
-        <div class="sheet-subtitle" id="display-meta">Klavier-System · 4/4 Takt</div>
+        <div class="sheet-subtitle" id="display-meta">Klavier-System · Tipp auf eine Note für den Akkord</div>
       </div>
-      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 320"></svg>
+      <svg id="staff-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340"></svg>
     </div>
   </div>
 
@@ -488,8 +504,7 @@
       treble: {
         symbol: '𝄞',
         label: 'Violinschlüssel',
-        refDiatonic: 2, // E4 auf unterster Linie
-        color: '#18181b',
+        refDiatonic: 2,
         keys: [
           { note: 'C4', label: 'C4', midi: 60, diatonic: 0, ledger: 'below' },
           { note: 'D4', label: 'D4', midi: 62, diatonic: 1 },
@@ -504,8 +519,7 @@
       bass: {
         symbol: '𝄢',
         label: 'Bassschlüssel',
-        refDiatonic: 1, // G2 auf unterster Linie
-        color: '#0f172a',
+        refDiatonic: 1,
         keys: [
           { note: 'E2', label: 'E2', midi: 40, diatonic: -1, ledger: 'below' },
           { note: 'F2', label: 'F2', midi: 41, diatonic: 0 },
@@ -524,14 +538,14 @@
     let selectedDur = 1;
     let isDotted = false;
     let selectedAcc = '';
+    let selectedIndex = { treble: 0, bass: 0 };
 
-    // Getrennte Notenlisten für Zeile 1 (Violin) und Zeile 2 (Bass)
     const scores = {
       treble: [
-        { note: 'C4', dur: 1, acc: '', rest: false },
-        { note: 'E4', dur: 1, acc: '', rest: false },
-        { note: 'G4', dur: 1, acc: '', rest: false },
-        { note: 'C5', dur: 1, acc: '', rest: false }
+        { note: 'C4', dur: 1, acc: '', rest: false, chord: 'C' },
+        { note: 'E4', dur: 1, acc: '', rest: false, chord: '' },
+        { note: 'G4', dur: 1, acc: '', rest: false, chord: 'G7' },
+        { note: 'C5', dur: 1, acc: '', rest: false, chord: 'C' }
       ],
       bass: [
         { note: 'C3', dur: 2, acc: '', rest: false },
@@ -544,10 +558,11 @@
     const pianoEl = document.getElementById('piano-keys');
     const trebleStatusEl = document.getElementById('treble-status');
     const bassStatusEl = document.getElementById('bass-status');
+    const selectedNoteChip = document.getElementById('selected-note-chip');
+    const chordInput = document.getElementById('chord-input');
 
     function getKeyMeta(voice, noteName) {
-      const found = VOICES[voice].keys.find(k => k.note === noteName);
-      return found || VOICES[voice].keys[0];
+      return VOICES[voice].keys.find(k => k.note === noteName) || VOICES[voice].keys[0];
     }
 
     function buildPiano() {
@@ -572,12 +587,10 @@
     }
 
     function getMeasureFill(voice) {
-      const list = scores[voice];
       let sum = 0;
-      for (const n of list) {
-        if (sum + n.dur > beatsPerMeasure + 0.001) {
-          sum = n.dur;
-        } else {
+      for (const n of scores[voice]) {
+        if (sum + n.dur > beatsPerMeasure + 0.001) sum = n.dur;
+        else {
           sum += n.dur;
           if (Math.abs(sum - beatsPerMeasure) < 0.001) sum = 0;
         }
@@ -585,28 +598,36 @@
       return sum;
     }
 
-    function splitMeasures(voice) {
-      const list = scores[voice];
+    function splitMeasuresWithIndices(voice) {
       const measures = [];
       let current = [];
       let sum = 0;
-      for (const n of list) {
+      scores[voice].forEach((n, globalIdx) => {
         if (sum + n.dur > beatsPerMeasure + 0.001 && current.length > 0) {
           measures.push(current);
           current = [];
           sum = 0;
         }
-        current.push(n);
+        current.push({ item: n, index: globalIdx });
         sum += n.dur;
         if (Math.abs(sum - beatsPerMeasure) < 0.001) {
           measures.push(current);
           current = [];
           sum = 0;
         }
-      }
+      });
       if (current.length > 0) measures.push(current);
       if (measures.length === 0) measures.push([]);
       return measures;
+    }
+
+    function syncChordInputFromSelection() {
+      const list = scores.treble;
+      const idx = selectedIndex.treble;
+      chordInput.value = (list[idx] && list[idx].chord) ? list[idx].chord : '';
+      selectedNoteChip.textContent = list.length
+        ? `Markiert: Violin #${Math.min(idx + 1, list.length)}`
+        : 'Markiert: keine Note';
     }
 
     function addEvent(noteName, isRest = false) {
@@ -623,10 +644,24 @@
         note: noteName,
         dur,
         acc: isRest ? '' : selectedAcc,
-        rest: isRest
+        rest: isRest,
+        chord: ''
       });
+      selectedIndex[activeVoice] = scores[activeVoice].length - 1;
       render();
       if (!isRest) playTone(activeVoice, noteName, selectedAcc, 0.28);
+    }
+
+    function applyChordToSelected(chordText) {
+      const list = scores.treble;
+      if (!list.length) {
+        showToast('Erst eine Note in Zeile 1 setzen.', 'error');
+        return;
+      }
+      const idx = Math.max(0, Math.min(selectedIndex.treble, list.length - 1));
+      list[idx].chord = chordText.trim();
+      render();
+      showToast(list[idx].chord ? `Akkord „${list[idx].chord}“ gesetzt.` : 'Akkord entfernt.', 'ok');
     }
 
     function svgEl(tag, attrs = {}) {
@@ -640,7 +675,6 @@
       const usableW = width - leftMargin - rightMargin;
       const measureW = usableW / measuresPerRow;
 
-      // 5 Linien
       for (let l = 0; l < 5; l++) {
         const y = yTop + l * 10;
         svg.appendChild(svgEl('line', {
@@ -649,7 +683,6 @@
         }));
       }
 
-      // Eigener Schlüssel für diese Zeile (wird NIE überschrieben)
       const clef = svgEl('text', {
         x: leftMargin - 37,
         y: voice === 'treble' ? yTop + 35 : yTop + 29,
@@ -690,8 +723,33 @@
           const mNotes = measures[m];
           const stepX = mW / Math.max(mNotes.length, 1);
 
-          mNotes.forEach((n, ni) => {
+          mNotes.forEach(({ item: n, index: gIdx }, ni) => {
             const cx = xStart + stepX * ni + stepX / 2;
+            const isSelected = voice === 'treble' && gIdx === selectedIndex.treble;
+
+            // Akkordsymbol über der Violinstimme (und über eventuellen Hilfslinien)
+            if (voice === 'treble' && n.chord) {
+              const chordEl = svgEl('text', {
+                x: cx - 6,
+                y: yTop - 16,
+                'font-size': 15,
+                'font-weight': 700,
+                'font-family': 'Inter, sans-serif',
+                fill: '#92400e'
+              });
+              chordEl.textContent = n.chord;
+              svg.appendChild(chordEl);
+            }
+
+            if (isSelected) {
+              svg.appendChild(svgEl('circle', {
+                cx, cy: yTop + 20, r: 16,
+                fill: 'rgba(245, 158, 11, 0.14)',
+                stroke: '#d97706',
+                'stroke-dasharray': '3 2',
+                'stroke-width': 1.4
+              }));
+            }
 
             if (n.rest) {
               const rt = svgEl('text', {
@@ -700,67 +758,77 @@
               });
               rt.textContent = '𝄽';
               svg.appendChild(rt);
-              return;
-            }
+            } else {
+              const meta = getKeyMeta(voice, n.note);
+              const cy = yTop + 40 - (meta.diatonic - cfg.refDiatonic) * 5;
 
-            const meta = getKeyMeta(voice, n.note);
-            const cy = yTop + 40 - (meta.diatonic - cfg.refDiatonic) * 5;
-
-            if (meta.ledger === 'below' || cy >= yTop + 48) {
-              svg.appendChild(svgEl('line', {
-                x1: cx - 10, y1: yTop + 50, x2: cx + 10, y2: yTop + 50,
-                stroke: '#27272a', 'stroke-width': 1.2
-              }));
-            }
-            if (meta.ledger === 'above' || cy <= yTop - 8) {
-              svg.appendChild(svgEl('line', {
-                x1: cx - 10, y1: yTop - 10, x2: cx + 10, y2: yTop - 10,
-                stroke: '#27272a', 'stroke-width': 1.2
-              }));
-            }
-
-            if (n.acc) {
-              const accText = svgEl('text', {
-                x: cx - 16, y: cy + 5,
-                'font-size': 16, fill: voice === 'bass' ? '#0369a1' : '#b45309',
-                'font-weight': 'bold'
-              });
-              accText.textContent = n.acc === '#' ? '♯' : '♭';
-              svg.appendChild(accText);
-            }
-
-            const isOpen = n.dur >= 2;
-            const noteFill = voice === 'bass' ? '#0284c7' : '#18181b';
-            svg.appendChild(svgEl('ellipse', {
-              cx, cy, rx: 6, ry: 4.5,
-              transform: `rotate(-15 ${cx} ${cy})`,
-              fill: isOpen ? '#fcfbf7' : noteFill,
-              stroke: noteFill, 'stroke-width': 1.6
-            }));
-
-            if (n.dur === 1.5 || n.dur === 3 || n.dur === 0.75) {
-              svg.appendChild(svgEl('circle', {
-                cx: cx + 10, cy: cy - 1, r: 2.1, fill: noteFill
-              }));
-            }
-
-            if (n.dur < 4) {
-              const stemDown = cy < yTop + 20;
-              const yEnd = stemDown ? cy + 30 : cy - 30;
-              svg.appendChild(svgEl('line', {
-                x1: stemDown ? cx - 5.5 : cx + 5.5, y1: cy,
-                x2: stemDown ? cx - 5.5 : cx + 5.5, y2: yEnd,
-                stroke: noteFill, 'stroke-width': 1.45
-              }));
-
-              if (n.dur <= 0.75) {
-                svg.appendChild(svgEl('path', {
-                  d: stemDown
-                    ? `M ${cx - 5.5} ${yEnd} Q ${cx + 4} ${yEnd - 8} ${cx + 1} ${yEnd - 16}`
-                    : `M ${cx + 5.5} ${yEnd} Q ${cx + 15} ${yEnd + 8} ${cx + 11} ${yEnd + 16}`,
-                  fill: 'none', stroke: noteFill, 'stroke-width': 1.8
+              if (meta.ledger === 'below' || cy >= yTop + 48) {
+                svg.appendChild(svgEl('line', {
+                  x1: cx - 10, y1: yTop + 50, x2: cx + 10, y2: yTop + 50,
+                  stroke: '#27272a', 'stroke-width': 1.2
                 }));
               }
+              if (meta.ledger === 'above' || cy <= yTop - 8) {
+                svg.appendChild(svgEl('line', {
+                  x1: cx - 10, y1: yTop - 10, x2: cx + 10, y2: yTop - 10,
+                  stroke: '#27272a', 'stroke-width': 1.2
+                }));
+              }
+
+              if (n.acc) {
+                const accText = svgEl('text', {
+                  x: cx - 16, y: cy + 5,
+                  'font-size': 16, fill: voice === 'bass' ? '#0369a1' : '#b45309',
+                  'font-weight': 'bold'
+                });
+                accText.textContent = n.acc === '#' ? '♯' : '♭';
+                svg.appendChild(accText);
+              }
+
+              const isOpen = n.dur >= 2;
+              const noteFill = voice === 'bass' ? '#0284c7' : '#18181b';
+              svg.appendChild(svgEl('ellipse', {
+                cx, cy, rx: 6, ry: 4.5,
+                transform: `rotate(-15 ${cx} ${cy})`,
+                fill: isOpen ? '#fcfbf7' : noteFill,
+                stroke: noteFill, 'stroke-width': 1.6
+              }));
+
+              if (n.dur === 1.5 || n.dur === 3 || n.dur === 0.75) {
+                svg.appendChild(svgEl('circle', { cx: cx + 10, cy: cy - 1, r: 2.1, fill: noteFill }));
+              }
+
+              if (n.dur < 4) {
+                const stemDown = cy < yTop + 20;
+                const yEnd = stemDown ? cy + 30 : cy - 30;
+                svg.appendChild(svgEl('line', {
+                  x1: stemDown ? cx - 5.5 : cx + 5.5, y1: cy,
+                  x2: stemDown ? cx - 5.5 : cx + 5.5, y2: yEnd,
+                  stroke: noteFill, 'stroke-width': 1.45
+                }));
+                if (n.dur <= 0.75) {
+                  svg.appendChild(svgEl('path', {
+                    d: stemDown
+                      ? `M ${cx - 5.5} ${yEnd} Q ${cx + 4} ${yEnd - 8} ${cx + 1} ${yEnd - 16}`
+                      : `M ${cx + 5.5} ${yEnd} Q ${cx + 15} ${yEnd + 8} ${cx + 11} ${yEnd + 16}`,
+                    fill: 'none', stroke: noteFill, 'stroke-width': 1.8
+                  }));
+                }
+              }
+            }
+
+            if (voice === 'treble') {
+              const hit = svgEl('rect', {
+                x: cx - 18, y: yTop - 30, width: 36, height: 82,
+                fill: 'transparent', class: 'note-hit'
+              });
+              hit.addEventListener('click', () => {
+                selectedIndex.treble = gIdx;
+                syncChordInputFromSelection();
+                chordInput.focus();
+                render();
+              });
+              svg.appendChild(hit);
             }
           });
         }
@@ -773,44 +841,39 @@
       document.getElementById('display-meta').textContent =
         `Klavier-System · ${beatsPerMeasure}/4 Takt · Aktiv: ${VOICES[activeVoice].label}`;
 
-      const trebleMeasures = splitMeasures('treble');
-      const bassMeasures = splitMeasures('bass');
+      const trebleMeasures = splitMeasuresWithIndices('treble');
+      const bassMeasures = splitMeasuresWithIndices('bass');
 
-      const tFill = getMeasureFill('treble');
-      const bFill = getMeasureFill('bass');
-      trebleStatusEl.textContent = `𝄞 Takt ${trebleMeasures.length} (${tFill}/${beatsPerMeasure})`;
-      bassStatusEl.textContent = `𝄢 Takt ${bassMeasures.length} (${bFill}/${beatsPerMeasure})`;
+      trebleStatusEl.textContent = `𝄞 Takt ${trebleMeasures.length} (${getMeasureFill('treble')}/${beatsPerMeasure})`;
+      bassStatusEl.textContent = `𝄢 Takt ${bassMeasures.length} (${getMeasureFill('bass')}/${beatsPerMeasure})`;
 
       const measuresPerRow = window.innerWidth < 640 ? 2 : 4;
-      const totalMeasures = Math.max(trebleMeasures.length, bassMeasures.length);
-      const groups = Math.ceil(totalMeasures / measuresPerRow);
+      const groups = Math.ceil(Math.max(trebleMeasures.length, bassMeasures.length) / measuresPerRow);
 
       const width = 900;
       const leftMargin = 58;
       const rightMargin = 20;
-      const groupHeight = 178;
-      const height = Math.max(220, groups * groupHeight + 28);
+      const groupHeight = 192;
+      const height = Math.max(240, groups * groupHeight + 28);
 
       svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
       svg.innerHTML = '';
 
       for (let g = 0; g < groups; g++) {
         const start = g * measuresPerRow;
-        const tSlice = trebleMeasures.slice(start, start + measuresPerRow);
-        const bSlice = bassMeasures.slice(start, start + measuresPerRow);
+        const yTreble = 48 + g * groupHeight;
+        const yBass = yTreble + 84;
 
-        const yTreble = 34 + g * groupHeight;
-        const yBass = yTreble + 82;
-
-        // Akkolade / Klammer links zwischen Zeile 1 (Violin) und Zeile 2 (Bass)
         svg.appendChild(svgEl('path', {
           d: `M ${leftMargin - 46} ${yTreble} C ${leftMargin - 54} ${yTreble + 20}, ${leftMargin - 48} ${yBass + 10}, ${leftMargin - 55} ${yBass + 20} C ${leftMargin - 48} ${yBass + 30}, ${leftMargin - 54} ${yBass + 40}, ${leftMargin - 46} ${yBass + 40}`,
           fill: 'none', stroke: '#27272a', 'stroke-width': 2
         }));
 
-        renderStaffRow('treble', yTreble, tSlice, measuresPerRow, width, leftMargin, rightMargin, g === 0);
-        renderStaffRow('bass', yBass, bSlice, measuresPerRow, width, leftMargin, rightMargin, g === 0);
+        renderStaffRow('treble', yTreble, trebleMeasures.slice(start, start + measuresPerRow), measuresPerRow, width, leftMargin, rightMargin, g === 0);
+        renderStaffRow('bass', yBass, bassMeasures.slice(start, start + measuresPerRow), measuresPerRow, width, leftMargin, rightMargin, g === 0);
       }
+
+      syncChordInputFromSelection();
     }
 
     function playTone(voice, noteName, acc, durationSec) {
@@ -852,10 +915,7 @@
       const safeName = title.toLowerCase().replace(/[^a-z0-9äöüß]+/gi, '_') + '.pdf';
 
       try {
-        if (!window.jspdf || !window.jspdf.jsPDF) {
-          window.print();
-          return;
-        }
+        if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
@@ -866,7 +926,7 @@
         pdf.setFont('helvetica', 'normal');
         pdf.setFontSize(10);
         pdf.setTextColor(100);
-        pdf.text(`Klavier-System  •  ${beatsPerMeasure}/4 Takt`, 105, 32, { align: 'center' });
+        pdf.text(`Klavier-System mit Akkorden  •  ${beatsPerMeasure}/4 Takt`, 105, 32, { align: 'center' });
 
         const clone = svg.cloneNode(true);
         const [ , , svgW, svgH ] = svg.getAttribute('viewBox').split(' ').map(Number);
@@ -899,13 +959,27 @@
       }
     }
 
-    // Events
     document.querySelectorAll('.voice-pill').forEach(pill => {
       pill.addEventListener('click', () => {
         activeVoice = pill.dataset.voice;
         document.querySelectorAll('.voice-pill').forEach(p => p.classList.toggle('active', p === pill));
         buildPiano();
         render();
+      });
+    });
+
+    document.getElementById('set-chord-btn').addEventListener('click', () => applyChordToSelected(chordInput.value));
+    document.getElementById('clear-chord-btn').addEventListener('click', () => {
+      chordInput.value = '';
+      applyChordToSelected('');
+    });
+    chordInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') applyChordToSelected(chordInput.value);
+    });
+    document.querySelectorAll('.chord-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        chordInput.value = chip.dataset.chord;
+        applyChordToSelected(chip.dataset.chord);
       });
     });
 
@@ -934,17 +1008,18 @@
 
     document.getElementById('undo-btn').addEventListener('click', () => {
       scores[activeVoice].pop();
+      selectedIndex[activeVoice] = Math.max(0, scores[activeVoice].length - 1);
       render();
     });
 
     document.getElementById('clear-btn').addEventListener('click', () => {
       scores[activeVoice] = [];
+      selectedIndex[activeVoice] = 0;
       render();
       showToast(`${VOICES[activeVoice].label} geleert.`);
     });
 
     document.getElementById('song-title').addEventListener('input', render);
-
     document.getElementById('time-sig').addEventListener('change', e => {
       beatsPerMeasure = parseInt(e.target.value.split('/')[0], 10);
       render();
